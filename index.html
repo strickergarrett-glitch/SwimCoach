@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swim Coach">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1628">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Freestyle Sprint to Success</title>
+<style>
+/* ── SYSTEM FONT STACK (no network dependency) ── */
+:root{
+  --font-ui: -apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',Arial,sans-serif;
+  --font-condensed: -apple-system,BlinkMacSystemFont,'SF Pro Display','Arial Narrow',Arial,sans-serif;
+  --navy:#0a1628;--navy2:#0e2240;--pool:#0e7490;--pool2:#0891b2;
+  --cyan:#22d3ee;--cyan-pale:#ecfeff;--cyan-dim:#67e8f9;
+  --gold:#d97706;--surface:#f0f4f8;--card:#fff;
+  --border:rgba(14,116,144,.13);--border2:#e2e8f0;
+  --text:#0f172a;--text2:#334155;--muted:#64748b;
+  --danger:#dc2626;--success:#059669;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+
+/* ── RESET ── */
+*{-webkit-box-sizing:border-box;box-sizing:border-box;margin:0;padding:0}
+/* Prevent callout on long-press, disable text selection on UI chrome */
+button,a,.nav-item,.hcard,.dhead,.evb{
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+/* Allow selection on content */
+p,li,div.cb,div.dbody{-webkit-user-select:text;user-select:text}
+
+/* ── DOCUMENT ── */
+html{
+  height:100%;
+  /* Prevent iOS bounce on body */
+  overscroll-behavior:none;
+  /* Prevent font size inflation on rotation */
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body{
+  height:100%;
+  font-family:var(--font-ui);
+  background:var(--surface);
+  color:var(--text);
+  font-size:15px;
+  line-height:1.6;
+  overflow:hidden;
+  /* Prevent momentum scroll on body — only scroll-area gets it */
+  position:fixed;
+  width:100%;
+}
+
+/* ── APP SHELL ── */
+#app{
+  display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column;
+  height:100vh;height:100dvh;
+  /* Respect safe areas */
+  padding-left:var(--safe-l);
+  padding-right:var(--safe-r);
+}
+
+/* ── TOPBAR ── */
+#topbar{
+  background:var(--navy);
+  padding:calc(var(--safe-top) + 12px) 16px 12px;
+  display:-webkit-flex;display:flex;
+  -webkit-align-items:center;align-items:center;
+  -webkit-justify-content:space-between;justify-content:space-between;
+  -webkit-flex-shrink:0;flex-shrink:0;
+  z-index:100;
+  /* Hardware acceleration for fixed header */
+  -webkit-transform:translateZ(0);transform:translateZ(0);
+  will-change:transform;
+}
+.tb-title{font-family:var(--font-condensed);font-size:1.15rem;font-weight:700;color:#fff;letter-spacing:.02em;line-height:1}
+.tb-title span{color:var(--cyan)}
+.tb-badge{background:rgba(34,211,238,.15);border:1px solid rgba(34,211,238,.35);color:var(--cyan-dim);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:20px}
+.tb-more{background:none;border:none;color:rgba(255,255,255,.65);font-size:24px;cursor:pointer;padding:4px 0 4px 10px;line-height:1;min-width:44px;min-height:44px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:flex-end;justify-content:flex-end}
+
+/* ── SCROLL AREA ── */
+#scroll-area{
+  -webkit-flex:1;flex:1;
+  overflow-y:scroll; /* scroll not auto — iOS needs explicit scroll */
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  scroll-behavior:smooth;
+  /* GPU layer for smooth scrolling */
+  -webkit-transform:translateZ(0);transform:translateZ(0);
+  will-change:scroll-position;
+  /* Padding so bottom nav doesn't overlap last card */
+  padding-bottom:8px;
+}
+#scroll-area::-webkit-scrollbar{display:none}
+
+/* ── BOTTOM NAV ── */
+#bottom-nav{
+  background:var(--navy);
+  border-top:1px solid rgba(255,255,255,.08);
+  display:-webkit-flex;display:flex;
+  padding-bottom:var(--safe-bot);
+  -webkit-flex-shrink:0;flex-shrink:0;
+  z-index:100;
+  -webkit-transform:translateZ(0);transform:translateZ(0);
+}
+.nav-item{
+  -webkit-flex:1;flex:1;
+  display:-webkit-flex;display:flex;
+  -webkit-flex-direction:column;flex-direction:column;
+  -webkit-align-items:center;align-items:center;
+  -webkit-justify-content:center;justify-content:center;
+  padding:8px 2px;
+  cursor:pointer;border:none;background:none;
+  gap:3px;
+  /* iOS minimum touch target 44×44pt */
+  min-height:52px;
+  -webkit-transition:opacity .15s;transition:opacity .15s;
+  position:relative;
+}
+.nav-item:active{opacity:.7}
+.ni{font-size:20px;line-height:1;display:block}
+.nl{font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.4);line-height:1;display:block}
+.nav-item.active .nl{color:var(--cyan)}
+.nav-item.active .ni{-webkit-transform:scale(1.12);transform:scale(1.12)}
+/* Active indicator dot */
+.nav-item.active::after{content:'';position:absolute;bottom:calc(var(--safe-bot) + 4px);left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--cyan)}
+
+/* ── OVERFLOW MENU ── */
+#overflow-menu{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#overflow-menu.open{display:block}
+.overflow-panel{position:absolute;top:0;right:0;width:240px;height:100%;background:var(--navy2);padding:calc(var(--safe-top) + 56px) 0 calc(var(--safe-bot) + 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:-4px 0 20px rgba(0,0,0,.4)}
+.ov-item{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;border:none;background:none;width:100%;text-align:left;color:rgba(255,255,255,.82);font-size:15px;font-weight:500;border-bottom:1px solid rgba(255,255,255,.06);min-height:52px;font-family:var(--font-ui)}
+.ov-item:active{background:rgba(255,255,255,.08)}
+.ov-item .oi{font-size:20px;width:28px;text-align:center}
+
+/* ── PAGES ── */
+.page{display:none;padding:0 0 20px;-webkit-animation:fadeIn .2s ease;animation:fadeIn .2s ease}
+.page.active{display:block}
+@-webkit-keyframes fadeIn{from{opacity:0;-webkit-transform:translateY(6px);transform:translateY(6px)}to{opacity:1;-webkit-transform:translateY(0);transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── HERO ── */
+.hero{background:-webkit-linear-gradient(top left,#0a1628 0%,#0e3d5c 55%,#0e7490 100%);background:linear-gradient(135deg,#0a1628 0%,#0e3d5c 55%,#0e7490 100%);padding:20px 16px 30px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:26px;background:var(--surface);-webkit-clip-path:ellipse(60% 100% at 50% 100%);clip-path:ellipse(60% 100% at 50% 100%)}
+.hero-eye{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan-dim);margin-bottom:6px}
+.hero h1{font-family:var(--font-condensed);font-size:min(2.2rem,8vw);font-weight:800;line-height:1.05;color:#fff;margin-bottom:4px;letter-spacing:-.01em}
+.hero h1 em{color:var(--cyan);font-style:normal}
+.hero-sub{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:18px}
+.hero-stats{display:-webkit-flex;display:flex;gap:7px}
+.hs{-webkit-flex:1;flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 4px;text-align:center}
+.hs .n{font-family:var(--font-condensed);font-size:1.4rem;font-weight:700;color:var(--cyan);line-height:1;display:block}
+.hs .l{font-size:9px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.05em}
+
+/* ── SECTION HEADS ── */
+.sec-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;padding:20px 16px 10px}
+.sec-head h2{font-family:var(--font-condensed);font-size:1.2rem;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}
+.sec-icon{font-size:1.2rem}
+.subsec{font-family:var(--font-condensed);font-size:.82rem;font-weight:700;color:var(--pool2);text-transform:uppercase;letter-spacing:.08em;padding:12px 16px 6px}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:14px;margin:0 12px 10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.cb{padding:14px}
+/* Left-accent cards */
+.ca,.cga,.cda,.csa{border-radius:0 12px 12px 0;margin:0 12px 10px;padding:12px 14px;border-left-width:4px;border-left-style:solid}
+.ca{border-left-color:var(--pool);background:var(--cyan-pale)}
+.cga{border-left-color:var(--gold);background:#fffbeb}
+.cda{border-left-color:var(--danger);background:#fef2f2}
+.csa{border-left-color:var(--success);background:#f0fdf4}
+.cd{background:var(--navy);border-radius:14px;margin:0 12px 10px;padding:14px;color:#fff}
+
+/* ── CHIPS ── */
+.chip{display:inline-block;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.cp{background:#cffafe;color:#0e6080}.cgo{background:#fef9c3;color:#92400e}.cr{background:#fee2e2;color:#991b1b}.cg{background:#dcfce7;color:#166534}
+
+/* ── TYPOGRAPHY ── */
+h3.ct{font-family:var(--font-condensed);font-size:1rem;font-weight:700;color:var(--navy);margin-bottom:6px;letter-spacing:.02em}
+p.cp2{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:6px}
+ul.cu{padding-left:16px}
+ul.cu li{font-size:14px;color:var(--text2);margin-bottom:5px;line-height:1.5}
+ol.co{padding-left:16px}
+ol.co li{font-size:14px;color:var(--text2);margin-bottom:5px}
+strong{color:var(--text)}
+
+/* ── CALLOUT BOXES ── */
+.feel,.err{border-radius:8px;padding:9px 11px;margin-top:8px;font-size:13px}
+.feel{background:#f0f9ff;color:#075985}
+.feel b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#0284c7;margin-bottom:2px}
+.err{background:#fff7ed;color:#92400e;margin-top:6px}
+.err b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#d97706;margin-bottom:2px}
+
+/* ── DRILL CARDS ── */
+.dnum{font-family:var(--font-condensed);font-size:2rem;font-weight:800;color:#bae6fd;line-height:1;margin-bottom:2px}
+.dtit{font-family:var(--font-condensed);font-size:1rem;font-weight:700;color:var(--navy);margin-bottom:6px;letter-spacing:.02em}
+
+/* ── PHASE STRIP ── */
+.ps{display:-webkit-flex;display:flex;margin:0 12px 10px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.pl{background:var(--navy);color:var(--cyan);-webkit-writing-mode:vertical-lr;writing-mode:vertical-lr;-webkit-transform:rotate(180deg);transform:rotate(180deg);font-family:var(--font-condensed);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:12px 6px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;min-width:32px}
+.pb{background:#fff;-webkit-flex:1;flex:1;padding:12px 14px}
+.pb strong{font-size:14px;font-weight:700}
+
+/* ── SET BLOCK ── */
+.sb{background:var(--navy);border-radius:12px;margin:0 12px 10px;padding:14px;color:#fff}
+.sl{font-size:10px;color:var(--cyan);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.st{font-family:var(--font-condensed);font-size:1.15rem;font-weight:700;color:#fff;margin-bottom:6px}
+.sli{font-size:13.5px;color:rgba(255,255,255,.83);line-height:1.8}
+
+/* ── EVENT TABS ── */
+.evtabs{display:-webkit-flex;display:flex;gap:6px;padding:0 12px 12px;overflow-x:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.evtabs::-webkit-scrollbar{display:none}
+.evb{-webkit-flex-shrink:0;flex-shrink:0;background:#fff;border:1.5px solid var(--border);border-radius:20px;padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);font-family:var(--font-ui);min-height:44px;-webkit-transition:all .15s;transition:all .15s}
+.evb.active{background:var(--pool);border-color:var(--pool);color:#fff}
+.evc{display:none}
+.evc.active{display:block}
+
+/* ── CHECKLIST ── */
+.checklist{list-style:none;padding:0}
+.checklist li{display:-webkit-flex;display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text2);-webkit-align-items:flex-start;align-items:flex-start;background:#fff;min-height:44px}
+.checklist li:first-child{border-radius:14px 14px 0 0}
+.checklist li:last-child{border-bottom:none;border-radius:0 0 14px 14px}
+.ci{width:22px;height:22px;border-radius:50%;background:#d1fae5;color:#059669;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;font-size:11px;font-weight:700;-webkit-flex-shrink:0;flex-shrink:0;margin-top:1px}
+.clw{margin:0 12px 10px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+
+/* ── WEEK CARDS ── */
+.wcard{background:#fff;border-radius:14px;margin:0 12px 10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.whead{background:var(--navy2);padding:12px 14px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center}
+.wn{font-family:var(--font-condensed);font-size:1.3rem;font-weight:700;color:var(--cyan)}
+.wf{font-size:11px;font-weight:600;color:rgba(255,255,255,.7);letter-spacing:.04em}
+.wbody{padding:12px 14px;font-size:14px;color:var(--text2)}
+.wbody ul{padding-left:15px}
+.wbody ul li{margin-bottom:5px}
+
+/* ── TRACKER INPUTS ── */
+.tgrid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:8px;margin:0 12px 10px}
+.tc{background:#fff;border-radius:12px;padding:12px;border:1.5px solid var(--border);-webkit-flex:1 1 calc(50% - 4px);flex:1 1 calc(50% - 4px);min-width:0}
+.tl{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+/* Prevent iOS zoom on input focus (must be ≥16px) */
+.ti{font-size:16px;font-weight:700;color:var(--navy);border:none;border-bottom:2px solid var(--cyan);outline:none;background:transparent;width:100%;padding:2px 0;font-family:var(--font-condensed);-webkit-appearance:none;appearance:none}
+
+/* ── LOG TABLE ── */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 12px 10px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.logt{width:100%;border-collapse:collapse;font-size:13px}
+.logt th{background:var(--navy);color:var(--cyan);padding:8px;text-align:left;font-size:10px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.logt td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+/* Prevent zoom on log table inputs too */
+.logt input{width:100%;border:1px solid var(--border2);border-radius:5px;padding:5px 6px;font-size:16px;color:var(--navy);background:#f8fafc;outline:none;font-family:var(--font-ui);-webkit-appearance:none;appearance:none;min-height:36px}
+.logt input:focus{border-color:var(--cyan)}
+
+/* ── VIDEO CARDS ── */
+.vc{background:#fff;border-radius:14px;margin:0 12px 10px;padding:14px;display:-webkit-flex;display:flex;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);-webkit-align-items:flex-start;align-items:flex-start}
+.vt{width:48px;height:48px;border-radius:10px;background:var(--navy);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;font-size:22px;-webkit-flex-shrink:0;flex-shrink:0}
+.vch{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--pool);margin-bottom:2px}
+.vtit{font-size:14px;font-weight:600;color:var(--navy);margin-bottom:4px;line-height:1.35}
+.vwhy{font-size:13px;color:var(--muted);line-height:1.5}
+/* Make links easy to tap */
+.vlink{display:inline-block;margin-top:8px;font-size:12px;color:var(--pool);text-decoration:none;font-weight:700;border:1.5px solid var(--pool);border-radius:7px;padding:6px 12px;min-height:36px;line-height:1.5}
+
+/* ── CUE CARDS ── */
+.cgrid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:8px;margin:0 12px 10px}
+.ccard{background:var(--navy);border-radius:12px;padding:14px 10px;text-align:center;-webkit-flex:1 1 calc(50% - 4px);flex:1 1 calc(50% - 4px);min-width:0}
+.ccicon{font-size:1.5rem;display:block;margin-bottom:4px}
+.cctxt{font-size:12.5px;font-weight:600;color:var(--cyan);margin-bottom:2px;line-height:1.3}
+.ccsub{font-size:11px;color:rgba(255,255,255,.55)}
+
+/* ── DRYLAND ACCORDION ── */
+.dcard{background:#fff;border-radius:14px;margin:0 12px 10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.dhead{background:#f1f5f9;padding:13px 14px;font-size:14px;font-weight:700;color:var(--navy);cursor:pointer;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;min-height:48px}
+.dhead .arr{-webkit-transition:-webkit-transform .2s;transition:transform .2s;color:var(--muted);font-size:18px;-webkit-flex-shrink:0;flex-shrink:0}
+.dhead.open .arr{-webkit-transform:rotate(90deg);transform:rotate(90deg)}
+.dbody{display:none;padding:12px 14px;font-size:14px;color:var(--text2)}
+.dbody.open{display:block}
+.dbody ul{padding-left:16px}
+.dbody ul li{margin-bottom:5px}
+
+/* ── ELITE BOX ── */
+.ebox{background:-webkit-linear-gradient(top left,#0a1628,#0e3d5c);background:linear-gradient(135deg,#0a1628,#0e3d5c);border-radius:14px;margin:0 12px 10px;padding:14px;color:#fff}
+.ebox h4{color:var(--cyan);font-size:14px;margin-bottom:8px;font-weight:700}
+.ebox ul{padding-left:16px}
+.ebox ul li{font-size:13.5px;color:rgba(255,255,255,.83);margin-bottom:5px}
+
+/* ── QUOTE BLOCK ── */
+.qblock{background:var(--navy);border-radius:14px;margin:0 12px 16px;padding:20px;text-align:center}
+.qt{font-family:var(--font-condensed);font-size:1rem;font-weight:700;color:var(--cyan);margin-bottom:8px;letter-spacing:.02em}
+.qb{font-size:14px;color:rgba(255,255,255,.82);line-height:1.7}
+
+/* ── HOME GRID ── */
+.hgrid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:8px;margin:0 12px 10px}
+.hcard{background:#fff;border-radius:14px;padding:16px 10px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.07);-webkit-flex:1 1 calc(50% - 4px);flex:1 1 calc(50% - 4px);min-width:0;-webkit-transition:opacity .15s;transition:opacity .15s;min-height:90px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.hcard:active{opacity:.75}
+.hi{font-size:1.9rem;margin-bottom:6px;display:block}
+.ht{font-family:var(--font-condensed);font-size:1rem;font-weight:700;color:var(--navy);letter-spacing:.02em}
+.hs2{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* ── INSTALL BANNER ── */
+#install-banner{display:none;background:-webkit-linear-gradient(left,var(--pool),var(--navy2));background:linear-gradient(90deg,var(--pool),var(--navy2));margin:0 12px 10px;border-radius:14px;padding:14px;color:#fff;-webkit-align-items:center;align-items:center;gap:12px}
+#install-banner.show{display:-webkit-flex;display:flex}
+#install-banner .ibtext{-webkit-flex:1;flex:1;font-size:13px;color:rgba(255,255,255,.9)}
+#install-banner .ibtext strong{display:block;color:#fff;font-size:14px;margin-bottom:2px}
+.ibclose{background:none;border:none;color:rgba(255,255,255,.6);font-size:24px;cursor:pointer;padding:4px;min-width:44px;min-height:44px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;-webkit-flex-shrink:0;flex-shrink:0}
+
+/* ── OFFLINE BANNER ── */
+#offline-badge{display:none;background:#dc2626;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 12px;text-align:center;-webkit-flex-shrink:0;flex-shrink:0}
+body.offline #offline-badge{display:block}
+
+/* ── STAT COMPARISON GRID ── */
+.stat-pair{display:-webkit-flex;display:flex;gap:8px;margin:8px 0}
+.stat-box{-webkit-flex:1;flex:1;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.stat-val{font-family:var(--font-condensed);font-size:1.4rem;font-weight:700;color:var(--pool)}
+.stat-sub{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-title">Freestyle <span>Sprint</span></div>
+  <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px">
+    <div class="tb-badge">6-Week Plan</div>
+    <button class="tb-more" onclick="toggleMenu()" aria-label="All sections">⋯</button>
+  </div>
+</div>
+
+<!-- OFFLINE BADGE -->
+<div id="offline-badge">● Offline Mode — Full Content Available</div>
+
+<!-- OVERFLOW MENU -->
+<div id="overflow-menu" onclick="closeMenu()">
+  <div class="overflow-panel" onclick="event.stopPropagation()">
+    <button class="ov-item" onclick="goPage('p-home');closeMenu()"><span class="oi">🏠</span>Home</button>
+    <button class="ov-item" onclick="goPage('p-tech');closeMenu()"><span class="oi">🏊</span>Technique</button>
+    <button class="ov-item" onclick="goPage('p-drills');closeMenu()"><span class="oi">⚡</span>Top Drills</button>
+    <button class="ov-item" onclick="goPage('p-program');closeMenu()"><span class="oi">📅</span>6-Week Plan</button>
+    <button class="ov-item" onclick="goPage('p-race');closeMenu()"><span class="oi">🏁</span>Race Strategy</button>
+    <button class="ov-item" onclick="goPage('p-dryland');closeMenu()"><span class="oi">💪</span>Dryland</button>
+    <button class="ov-item" onclick="goPage('p-mistakes');closeMenu()"><span class="oi">⚠️</span>Top Mistakes</button>
+    <button class="ov-item" onclick="goPage('p-videos');closeMenu()"><span class="oi">🎬</span>Video Library</button>
+    <button class="ov-item" onclick="goPage('p-tracker');closeMenu()"><span class="oi">📊</span>Progress Tracker</button>
+  </div>
+</div>
+
+<!-- SCROLL AREA -->
+<div id="scroll-area">
+
+<!-- ══ HOME ══ -->
+<div id="p-home" class="page active">
+  <div class="hero">
+    <div class="hero-eye">Elite Training Manual</div>
+    <h1>Freestyle<br><em>Sprint to Success</em></h1>
+    <div class="hero-sub">High School · 6 Weeks · 3 Days/Week · Technique-First</div>
+    <div class="hero-stats">
+      <div class="hs"><span class="n">6</span><span class="l">Weeks</span></div>
+      <div class="hs"><span class="n">3×</span><span class="l">Weekly</span></div>
+      <div class="hs"><span class="n">12+</span><span class="l">Drills</span></div>
+      <div class="hs"><span class="n">4</span><span class="l">Events</span></div>
+    </div>
+  </div>
+
+  <div id="install-banner">
+    <div class="ibtext"><strong>Add to Home Screen</strong>Safari → Share → "Add to Home Screen" for offline access</div>
+    <button class="ibclose" onclick="dismissInstall()" aria-label="Dismiss">×</button>
+  </div>
+
+  <div class="sec-head"><span class="sec-icon">⚡</span><h2>Quick Navigation</h2></div>
+  <div class="hgrid">
+    <div class="hcard" onclick="goPage('p-tech')" role="button"><span class="hi">🏊</span><div class="ht">Technique</div><div class="hs2">9 core mechanics</div></div>
+    <div class="hcard" onclick="goPage('p-drills')" role="button"><span class="hi">⚡</span><div class="ht">Top Drills</div><div class="hs2">12 drills, max impact</div></div>
+    <div class="hcard" onclick="goPage('p-program')" role="button"><span class="hi">📅</span><div class="ht">6-Week Plan</div><div class="hs2">Phases + sample sets</div></div>
+    <div class="hcard" onclick="goPage('p-race')" role="button"><span class="hi">🏁</span><div class="ht">Race Strategy</div><div class="hs2">50/100/200/500</div></div>
+    <div class="hcard" onclick="goPage('p-dryland')" role="button"><span class="hi">💪</span><div class="ht">Dryland</div><div class="hs2">Mobility + strength</div></div>
+    <div class="hcard" onclick="goPage('p-mistakes')" role="button"><span class="hi">⚠️</span><div class="ht">Mistakes</div><div class="hs2">Top 10 time thieves</div></div>
+    <div class="hcard" onclick="goPage('p-videos')" role="button"><span class="hi">🎬</span><div class="ht">Videos</div><div class="hs2">Curated library</div></div>
+    <div class="hcard" onclick="goPage('p-tracker')" role="button"><span class="hi">📊</span><div class="ht">Tracker</div><div class="hs2">Log times + progress</div></div>
+  </div>
+
+  <div class="ebox">
+    <h4>What Elite Swimmers Do Differently</h4>
+    <ul>
+      <li>Pull starts with the catch — elbow never drops below the hand</li>
+      <li>Hip rotation 40–50° per side — not just shoulders</li>
+      <li>Kick is compact, from the hip — never the knee</li>
+      <li>Every underwater is 10+ meters of free speed</li>
+      <li>DPS maximized before tempo is ever increased</li>
+      <li>Bilateral breathing in training; one-side in races</li>
+    </ul>
+  </div>
+
+  <div class="qblock">
+    <div class="qt">The Fundamental Law of Swimming Speed</div>
+    <div class="qb">"Speed = Distance Per Stroke × Stroke Rate.<br>Increase DPS first. Then, and only then, increase tempo.<br>This is how all great swimmers are made."</div>
+  </div>
+</div>
+
+<!-- ══ TECHNIQUE ══ -->
+<div id="p-tech" class="page">
+  <div class="sec-head"><span class="sec-icon">🏊</span><h2>Core Mechanics</h2></div>
+
+  <div class="subsec">1 · Body Position</div>
+  <div class="ca"><div class="chip cp">Foundation</div>
+    <h3 class="ct">Torpedo Position</h3>
+    <p class="cp2">Body flat, horizontal, balanced. Hips just below the surface. A high head creates drag — one of the biggest time thieves in high school swimming.</p>
+    <ul class="cu">
+      <li><strong>Head:</strong> Waterline splits your forehead — eyes look down at 45°</li>
+      <li><strong>Hips:</strong> Kick keeps them surface-level, not letting them sink</li>
+      <li><strong>Chest press:</strong> Slight downward pressure on the chest lifts hips naturally</li>
+      <li><strong>Streamline:</strong> Squeeze biceps to ears, hands overlapping, core engaged</li>
+    </ul>
+  </div>
+
+  <div class="subsec">2 · High Elbow Catch (EVF)</div>
+  <div class="ca"><div class="chip cp">Most Important for Speed</div>
+    <h3 class="ct">Early Vertical Forearm</h3>
+    <p class="cp2">Set the catch so your forearm is nearly vertical immediately after entry — creating maximum surface area to hold water and push backward.</p>
+    <ul class="cu">
+      <li>Entry: fingertips first, hand slides forward — NOT down</li>
+      <li>Elbow stays HIGH as forearm drops — like reaching over a barrel</li>
+      <li>Once forearm is vertical, press backward — not downward</li>
+      <li>Elbow higher than wrist, wrist higher than fingers at catch</li>
+    </ul>
+    <div class="feel"><b>Feel</b>Pressure on the entire palm AND forearm. If only your palm feels pressure, you're pulling — not catching.</div>
+  </div>
+
+  <div class="subsec">3 · Body Rotation</div>
+  <div class="ca"><div class="chip cp">Unlocks Power & Reduces Drag</div>
+    <h3 class="ct">Hip-Driven Rotation</h3>
+    <p class="cp2">Rotation isn't a side effect of swimming — it IS the engine. Rotating hips and shoulders 40–50° per side reduces frontal drag and adds length and power to every stroke.</p>
+    <ul class="cu">
+      <li>Drive rotation from hips and core — not just shoulders</li>
+      <li>When right arm pulls, right hip drops — opposite arm reaches longer</li>
+      <li>Cue: "Slice one shoulder toward the pool bottom"</li>
+      <li>Rotation and kick are linked — the kick drives rotation</li>
+    </ul>
+  </div>
+
+  <div class="subsec">4 · Distance Per Stroke</div>
+  <div class="ca"><div class="chip cp">Efficiency Metric</div>
+    <div class="stat-pair">
+      <div class="stat-box"><div class="stat-label">Sprint 50/100</div><div class="stat-val">14–18</div><div class="stat-sub">strokes per 25</div></div>
+      <div class="stat-box"><div class="stat-label">Distance 200/500</div><div class="stat-val">16–20</div><div class="stat-sub">strokes per 25</div></div>
+    </div>
+    <p class="cp2" style="font-size:13px">Count strokes every practice. If count rises as you fatigue, technique broke down first — that's your focus area.</p>
+  </div>
+
+  <div class="subsec">5 · Kick Mechanics</div>
+  <div class="ca"><div class="chip cp">Timing Over Power</div>
+    <ul class="cu">
+      <li><strong>Sprint:</strong> 6-beat kick — constant, fast, compact</li>
+      <li><strong>Distance:</strong> 2-beat kick — one kick per arm pull, saves energy</li>
+      <li>Drive from the HIP — knee bend should be minimal (&lt;30°)</li>
+      <li>Floppy ankles are a superpower — flexibility = propulsion</li>
+      <li>Kick width: no wider than your body's shadow</li>
+    </ul>
+  </div>
+
+  <div class="subsec">6 · Breathing Efficiency</div>
+  <div class="ca">
+    <ul class="cu">
+      <li>Rotate to breathe — don't lift. One goggle stays in the water</li>
+      <li>Exhale continuously underwater — no breath-holding, no panic burst</li>
+      <li>Train bilateral (every 3 strokes); race every 2 in the 100</li>
+      <li>50 free: NO breath or one breath at the 25m wall</li>
+      <li>Tuck chin slightly before and after taking a breath</li>
+    </ul>
+  </div>
+
+  <div class="subsec">7 · Underwaters & Streamlines</div>
+  <div class="cga"><div class="chip cgo">Free Speed — Don't Waste It</div>
+    <h3 class="ct">The 5th Stroke</h3>
+    <p class="cp2">At elite level, 30–40% of race time is underwater. Every push-off should reach near max speed before you begin pulling.</p>
+    <ul class="cu">
+      <li>Perfect streamline: arms squeezed to ears, core locked, toes pointed</li>
+      <li>3–5 powerful dolphin kicks off every wall</li>
+      <li>Stay in streamline until you slow to "swim speed" (~7–8m from wall)</li>
+      <li>Breakout: don't rush — let the kick set up perfect body position first</li>
+    </ul>
+  </div>
+
+  <div class="subsec">8 · Tempo & Rhythm</div>
+  <div class="ca">
+    <ul class="cu">
+      <li><strong>Sprint 50m:</strong> 0.9–1.1 sec per stroke cycle</li>
+      <li><strong>100m:</strong> 1.0–1.15 sec/cycle</li>
+      <li><strong>200m:</strong> 1.1–1.2 sec/cycle</li>
+      <li>Use a FINIS Tempo Trainer or metronome app to train to target tempo</li>
+      <li>Find optimal DPS first — then slowly increase tempo while holding DPS</li>
+    </ul>
+  </div>
+
+  <div class="subsec">9 · Self-Analysis</div>
+  <div class="csa"><div class="chip cg">How to Improve Faster</div>
+    <ol class="co">
+      <li>Record from the side (above water + underwater if possible)</li>
+      <li>Count strokes every 25 — aim to hold the count lap-to-lap in sets</li>
+      <li>Watch for: dropped elbow, crossover entry, wide kick, lifted head</li>
+      <li>Use snorkel to remove breathing as a variable while drilling</li>
+      <li>Ask a teammate to watch if your hips sink at the end of sets</li>
+    </ol>
+  </div>
+
+  <div class="cgrid">
+    <div class="ccard"><span class="ccicon">🎯</span><div class="cctxt">"Catch first, then pull"</div><div class="ccsub">EVF reminder</div></div>
+    <div class="ccard"><span class="ccicon">🌀</span><div class="cctxt">"Slice shoulder down"</div><div class="ccsub">Rotation cue</div></div>
+    <div class="ccard"><span class="ccicon">🦵</span><div class="cctxt">"Kick from the hip"</div><div class="ccsub">Not the knee</div></div>
+    <div class="ccard"><span class="ccicon">🏹</span><div class="cctxt">"Long — fast — long"</div><div class="ccsub">Sprint rhythm</div></div>
+  </div>
+</div>
+
+<!-- ══ DRILLS ══ -->
+<div id="p-drills" class="page">
+  <div class="sec-head"><span class="sec-icon">⚡</span><h2>Top 12 Drills</h2></div>
+  <div class="ca" style="margin-bottom:14px"><p class="cp2" style="font-size:13px"><strong>Rule:</strong> 90% concentration, 70% effort. Sloppy fast drills train bad habits. Slow deliberate drills build elite mechanics.</p></div>
+
+  <div class="subsec">Body Position</div>
+  <div class="card"><div class="cb">
+    <div class="dnum">01</div><div class="dtit">Superman / Floating Drill</div>
+    <p class="cp2">Push off wall in streamline, arms extended, NO kick. Focus purely on horizontal alignment. Use fins if needed.</p>
+    <div class="feel"><b>Feel</b>Water pressing evenly on chest and thighs. Hips float up naturally.</div>
+    <div class="err"><b>Common Mistake</b>Arching the lower back — keep core tight, glutes slightly squeezed.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">02</div><div class="dtit">Chest Press + Kick</div>
+    <p class="cp2">Arms at sides, kick on stomach. Press sternum slightly downward and watch your hips rise.</p>
+    <div class="feel"><b>Feel</b>Hips becoming effortlessly buoyant as you press chest toward the bottom.</div>
+    <div class="err"><b>Common Mistake</b>Looking forward — keep eyes DOWN. Head position = hip position.</div>
+  </div></div>
+
+  <div class="subsec">Catch & EVF</div>
+  <div class="card"><div class="cb">
+    <div class="dnum">03</div><div class="dtit">Fingertip Drag Drill</div>
+    <p class="cp2">During recovery, drag fingertips along the water surface from hip to entry. Forces a high elbow recovery pattern.</p>
+    <div class="feel"><b>Feel</b>Elbow pointing up and outward — shoulder internally rotating correctly.</div>
+    <div class="err"><b>Common Mistake</b>Letting elbow drop — fingertips lose contact with the water surface.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">04</div><div class="dtit">Catch-Up Drill</div>
+    <p class="cp2">Wait for recovering hand to "catch up" to the extended hand before pulling. Trains patience at the catch transition.</p>
+    <div class="feel"><b>Feel</b>Long glide, body stays extended. Rotation becomes easier to sense.</div>
+    <div class="err"><b>Common Mistake</b>Rushing the switch — the whole point is deliberate slowness at the transition.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">05</div><div class="dtit">Fist Drill</div>
+    <p class="cp2">Swim with clenched fists. Eliminates hand propulsion and forces the forearm to do the work — proves EVF to yourself.</p>
+    <div class="feel"><b>Feel</b>Water pressure on the forearm instead of the palm. Open fists after for an amplified sensation.</div>
+    <div class="err"><b>Common Mistake</b>Pulling harder with fists — slow down and focus on feeling the forearm load.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">06</div><div class="dtit">1-Arm Drill (with snorkel)</div>
+    <p class="cp2">One arm extended, use only the other to pull. Snorkel removes breathing disruption. Drill each arm 25m.</p>
+    <div class="feel"><b>Feel</b>Full rotation per stroke, elbow staying high through the entire pull.</div>
+    <div class="err"><b>Common Mistake</b>Losing balance — anchor the kick and use slight hip rotation to stabilize.</div>
+  </div></div>
+
+  <div class="subsec">Rotation</div>
+  <div class="card"><div class="cb">
+    <div class="dnum">07</div><div class="dtit">Side Kick Drill</div>
+    <p class="cp2">Kick on your side — lead arm extended, top arm at hip. Alternate sides every 25m. Trains rotational balance.</p>
+    <div class="feel"><b>Feel</b>One shoulder pointing straight up, body fully on its side, still moving forward.</div>
+    <div class="err"><b>Common Mistake</b>Rotating too far onto the back. Stay at 90°, not past it.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">08</div><div class="dtit">6-1-6 Drill</div>
+    <p class="cp2">6 kicks on left side, 1 stroke to switch, 6 kicks on right side. Teaches connecting the kick to rotation.</p>
+    <div class="feel"><b>Feel</b>The single stroke causing your body to roll cleanly from the hip, not just the shoulder.</div>
+    <div class="err"><b>Common Mistake</b>Rushed switch stroke — make it one clean, full rotation.</div>
+  </div></div>
+
+  <div class="subsec">Kick</div>
+  <div class="card"><div class="cb">
+    <div class="dnum">09</div><div class="dtit">Kick on Back</div>
+    <p class="cp2">Flutter kick on your back, arms at sides. Watch your feet — no splash = hip kick. Big splash = knee kick.</p>
+    <div class="feel"><b>Feel</b>Thigh muscles initiating movement, ankles loose and relaxed — not flexed.</div>
+    <div class="err"><b>Common Mistake</b>Flexing ankles — let them go floppy. Tight ankles kill kick propulsion.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">10</div><div class="dtit">Vertical Kick (deep end)</div>
+    <p class="cp2">Tread water using ONLY the kick, arms crossed on chest. 30-second intervals. Ultimate ankle flexibility and kick strength builder.</p>
+    <div class="feel"><b>Feel</b>Rising and falling with kick tempo. More rise = better kick mechanics.</div>
+    <div class="err"><b>Common Mistake</b>Using arms or sculling for support — trust the kick entirely.</div>
+  </div></div>
+
+  <div class="subsec">Sprint Mechanics</div>
+  <div class="card"><div class="cb">
+    <div class="dnum">11</div><div class="dtit">Distance-Per-Stroke Sets</div>
+    <p class="cp2">Swim 25s with a target stroke count (e.g. 16 strokes). Must not exceed it. Forces full stroke, full rotation, maximum glide.</p>
+    <div class="feel"><b>Feel</b>Each stroke pulling a long, connected "rope" of water. Hips driving the reach.</div>
+    <div class="err"><b>Common Mistake</b>Cheating with a dolphin kick off the wall — count strokes from the 5m mark only.</div>
+  </div></div>
+
+  <div class="card"><div class="cb">
+    <div class="dnum">12</div><div class="dtit">Underwater Breakout Sets</div>
+    <p class="cp2">Sprint 12.5m from the turn only. Count underwater meters. Goal: first stroke at or beyond the 7.5m marker.</p>
+    <div class="feel"><b>Feel</b>Each dolphin kick compressing and exploding from the hip. Speed sensation as you surface.</div>
+    <div class="err"><b>Common Mistake</b>Breaking out too early — stay patient, trust the speed, keep the streamline tight.</div>
+  </div></div>
+</div>
+
+<!-- ══ PROGRAM ══ -->
+<div id="p-program" class="page">
+  <div class="sec-head"><span class="sec-icon">📅</span><h2>6-Week Program</h2></div>
+
+  <div class="ps"><div class="pl">Phase 1</div><div class="pb"><strong style="color:var(--pool)">Weeks 1–2: Technique Foundation</strong><p class="cp2" style="margin-top:4px;font-size:13px">Volume is secondary. Every yard has a technical focus. Count strokes every length. Introduce EVF and body position drills before any speed work.</p></div></div>
+  <div class="ps"><div class="pl">Phase 2</div><div class="pb"><strong style="color:var(--gold)">Weeks 3–4: Power & Efficiency</strong><p class="cp2" style="margin-top:4px;font-size:13px">Add paddles and pull buoy to load the pattern. Begin tempo training. Introduce race-pace 50s and 100s. Stroke count is your north star.</p></div></div>
+  <div class="ps"><div class="pl">Phase 3</div><div class="pb"><strong style="color:var(--danger)">Weeks 5–6: Race Readiness</strong><p class="cp2" style="margin-top:4px;font-size:13px">Sprint-specific sets. Underwater work maximized. Simulate race conditions. Drop volume 25% in Week 6, keep intensity high. Time trials in Week 6.</p></div></div>
+
+  <div class="subsec">Sample Week Structure</div>
+  <div class="wcard"><div class="whead"><span class="wn">Day 1</span><span class="wf">Technique · Mon</span></div><div class="wbody"><ul><li>Warm-up: 400 free easy</li><li>Drill set: 8×25 (fingertip drag, catch-up, fist, 1-arm)</li><li>Pull set: 4×100 paddles + pull buoy</li><li>Main: 8×50 DPS-focused (count strokes)</li><li>Cool-down: 200 easy</li></ul><div class="chip cp" style="margin-top:8px">~2,400m</div></div></div>
+
+  <div class="wcard"><div class="whead"><span class="wn">Day 2</span><span class="wf">Kick + Rotation · Wed</span></div><div class="wbody"><ul><li>Warm-up: 400 (100 free/kick/free/drill)</li><li>Kick set: 8×25 on :45 — side kick + back kick</li><li>Rotation: 6-1-6 × 200</li><li>Main: 6×75 (25 drill / 25 build / 25 sprint)</li><li>Cool-down: 150 easy back</li></ul><div class="chip cp" style="margin-top:8px">~2,200m</div></div></div>
+
+  <div class="wcard"><div class="whead"><span class="wn">Day 3</span><span class="wf">Race Pace · Fri</span></div><div class="wbody"><ul><li>Warm-up: 300 free + 100 kick</li><li>Sprint prep: 4×25 MAX underwater breakouts</li><li>Main: 10×50 on 1:30 — descend 1-5, then 6-10</li><li>Race sim: 2×100 at goal pace, 5 min rest</li><li>Cool-down: 300 easy</li></ul><div class="chip cp" style="margin-top:8px">~2,300m</div></div></div>
+
+  <div class="subsec">Signature Sets</div>
+  <div class="sb"><div class="sl">Phase 1 — Technique</div><div class="st">The "Count & Commit" 50s</div><div class="sli">10 × 50 on 1:15<br>Odd: 75% — target stroke count (e.g. 18/25)<br>Even: Drill (your weakest focus area)<br>Goal: Even stroke count across all 10</div></div>
+  <div class="sb"><div class="sl">Phase 2 — Power</div><div class="st">The "Paddle Power" 100s</div><div class="sli">6 × 100 on 2:00 with paddles + pull buoy<br>Rest 30s, remove gear, swim a 50 at race pace<br>Feel the "supercharged" sensation from the loaded pattern</div></div>
+  <div class="sb"><div class="sl">Phase 3 — Race</div><div class="st">The "Back Half" Sprint Builder</div><div class="sli">6 × 50 on 2:00<br>25 easy glide build / 25 FULL SPRINT<br>Count strokes on sprint 25 — hold target count under fatigue<br>3 × 100 at goal race pace — full rest (5 min each)</div></div>
+
+  <div class="subsec">Weekly Priority Checklist</div>
+  <div class="clw"><ul class="checklist">
+    <li><span class="ci">✓</span><div><strong>Stroke count:</strong> Record every drill/main set 25. Aim to decrease or hold across the week.</div></li>
+    <li><span class="ci">✓</span><div><strong>Underwaters:</strong> Every wall is max-effort streamline. Minimum 3 dolphin kicks.</div></li>
+    <li><span class="ci">✓</span><div><strong>Video:</strong> Record at least one set per week (side view, underwater if possible).</div></li>
+    <li><span class="ci">✓</span><div><strong>DPS drill:</strong> At least one 25 per practice dedicated to one technique focus.</div></li>
+    <li><span class="ci">✓</span><div><strong>Breathing:</strong> No more than every 2 strokes in any main set.</div></li>
+    <li><span class="ci">✓</span><div><strong>Recovery:</strong> 8–9 hrs sleep, stretch hips + shoulders post-practice.</div></li>
+  </ul></div>
+</div>
+
+<!-- ══ RACE ══ -->
+<div id="p-race" class="page">
+  <div class="sec-head"><span class="sec-icon">🏁</span><h2>Race Strategy</h2></div>
+  <div class="evtabs">
+    <button class="evb active" onclick="showEv('e50',this)">50 Free</button>
+    <button class="evb" onclick="showEv('e100',this)">100 Free</button>
+    <button class="evb" onclick="showEv('e200',this)">200 Free</button>
+    <button class="evb" onclick="showEv('e500',this)">500 Free</button>
+  </div>
+
+  <div id="e50" class="evc active">
+    <div class="cga"><div class="chip cgo">Sprint Event · Max Effort</div><h3 class="ct">50 Free — Time Drop Strategy</h3><p class="cp2">The 50 is 95% skill, 5% fitness. Most time is dropped through better starts, longer underwaters, higher stroke efficiency, and eliminating panic at the 15m mark.</p></div>
+    <div class="card"><div class="cb"><h3 class="ct">Pacing Model</h3><ul class="cu"><li><strong>0–15m:</strong> Underwater — stay tight, 4–5 dolphin kicks</li><li><strong>15–35m:</strong> Build stroke rate, head down, max DPS</li><li><strong>35–50m:</strong> Don't breathe — push stroke rate, kick hard</li></ul></div></div>
+    <div class="card"><div class="cb"><h3 class="ct">Mental Race Cues</h3><ul class="cu"><li>"Long — fast — long — fast"</li><li>"Catch first, then pull"</li><li>"Kick from the hip — not the knee"</li><li>"Hold your stroke — don't spin out"</li></ul></div></div>
+    <div class="csa"><div class="chip cg">Quick Time Drops — 50 Free</div><ul class="cu"><li>+1 dolphin kick off the wall → saves ~0.15–0.20 sec</li><li>Eliminate one breath → saves ~0.3–0.5 sec</li><li>Decrease 2 strokes per length → saves ~0.2–0.4 sec</li></ul></div>
+  </div>
+
+  <div id="e100" class="evc">
+    <div class="cga"><div class="chip cgo">Sprint-Endurance</div><h3 class="ct">100 Free — Split Strategy</h3><p class="cp2">Most swimmers die on the back 50 because they go out too fast OR technique collapses under fatigue. Goal: hold the same stroke count on lengths 3 & 4 as on length 1.</p></div>
+    <div class="card"><div class="cb"><h3 class="ct">Pacing Model</h3><ul class="cu"><li><strong>First 50:</strong> Controlled explosive — this is NOT a sprint</li><li><strong>Third 25:</strong> Mental fight — hold technique, stroke rate begins to climb</li><li><strong>Last 25:</strong> NO MORE BREATHING. Kick hard, lengthen every stroke</li></ul></div></div>
+    <div class="card"><div class="cb"><h3 class="ct">Split Target Formula</h3><p class="cp2">Goal time × 0.47 = ideal first 50 split.<br><br>Example: 55.0 sec goal → target a 25.85 first 50. If you go out in 24.5, expect to blow up badly on the back half.</p></div></div>
+  </div>
+
+  <div id="e200" class="evc">
+    <div class="cga"><div class="chip cgo">Aerobic Sprint</div><h3 class="ct">200 Free — Even Split Strategy</h3><p class="cp2">The 200 rewards patience more than any other sprint event. Most high school swimmers lose 3–5 seconds per race by going out too fast. Elite 200 swimmers negative split or go even.</p></div>
+    <div class="card"><div class="cb"><h3 class="ct">4-Split Model</h3><ul class="cu"><li><strong>1st 50:</strong> Relaxed, long — "feel good" pace</li><li><strong>2nd 50:</strong> Lock in rhythm — no acceleration yet</li><li><strong>3rd 50:</strong> Begin building — stroke rate starts to rise</li><li><strong>4th 50:</strong> Empty the tank — every kick and stroke counts</li></ul></div></div>
+    <div class="card"><div class="cb"><h3 class="ct">Breathing Plan</h3><ul class="cu"><li>1st 50: Every 3</li><li>2nd 50: Every 3</li><li>3rd 50: Every 2–3</li><li>Last 25: Every 2 or NO breath</li></ul></div></div>
+  </div>
+
+  <div id="e500" class="evc">
+    <div class="cga"><div class="chip cgo">Distance Event</div><h3 class="ct">500 Free — Efficiency Event</h3><p class="cp2">The 500 is won in the middle 300 yards. Lock in perfect rhythm and minimize DPS decay from yards 100–400. Think metronome, not sprint.</p></div>
+    <div class="card"><div class="cb"><h3 class="ct">Pacing Model</h3><ul class="cu"><li><strong>First 2 laps:</strong> Feel easy — you should think "too slow"</li><li><strong>Laps 3–8:</strong> Lock in YOUR stroke count. Hold it every single lap.</li><li><strong>Last 2 laps:</strong> Stroke rate climbs — kick goes to 6-beat</li><li><strong>Last 25:</strong> Sprint — reward the patience you built for 475 yards</li></ul></div></div>
+    <div class="cda"><div class="chip cr">Warning Sign</div><p class="cp2" style="font-size:13px">If your stroke count rises more than 2 per length as the race progresses, you went out too fast OR technique broke down. Practice holding count in 200–400m training sets.</p></div>
+  </div>
+
+  <div class="subsec">Race-Day Preparation</div>
+  <div class="clw"><ul class="checklist">
+    <li><span class="ci">✓</span><div><strong>Night before:</strong> Visualize your race 2–3 times. See your perfect underwater, feel your first stroke.</div></li>
+    <li><span class="ci">✓</span><div><strong>Warm-up:</strong> Minimum 800m — include drill work, race-pace swims, and underwaters.</div></li>
+    <li><span class="ci">✓</span><div><strong>10 min before:</strong> 4–6 fast 25s, last one at full race pace.</div></li>
+    <li><span class="ci">✓</span><div><strong>On the block:</strong> Deep breath, visualize your breakout, relax your shoulders.</div></li>
+    <li><span class="ci">✓</span><div><strong>Post-race:</strong> Easy 200–400m to flush lactate. Note what felt good and what broke down.</div></li>
+  </ul></div>
+</div>
+
+<!-- ══ DRYLAND ══ -->
+<div id="p-dryland" class="page">
+  <div class="sec-head"><span class="sec-icon">💪</span><h2>Dryland & Recovery</h2></div>
+  <div class="ca" style="margin-bottom:12px"><p class="cp2" style="font-size:13px">20–30 minutes after each session or on rest days. Mobility first, strength second. Dryland should complement — not exhaust you.</p></div>
+
+  <div class="subsec">Mobility (Daily — 10 min)</div>
+  <div class="dcard"><div class="dhead" onclick="toggleDry(this)">Shoulder & Lat Mobility <span class="arr">›</span></div><div class="dbody"><ul><li><strong>Doorway stretch:</strong> 3×30s each arm — opens pec minor for high elbow recovery</li><li><strong>Behind-back reach:</strong> Tests internal/external shoulder rotation balance</li><li><strong>Band pull-aparts:</strong> 3×15 with light band — scapular stability</li><li><strong>Lat hang:</strong> 2×30s from pull-up bar — decompresses spine, lengthens lats</li></ul></div></div>
+  <div class="dcard"><div class="dhead" onclick="toggleDry(this)">Ankle Flexibility (Critical) <span class="arr">›</span></div><div class="dbody"><ul><li><strong>Kneeling ankle stretch:</strong> Kneel, point toes behind you, sit back gently. 3×30s</li><li><strong>Plantar fascia roll:</strong> Tennis ball under foot, 60s each</li><li><strong>Ankle circles:</strong> 20 forward, 20 backward each foot</li></ul><div class="feel" style="margin-top:8px"><b>Why It Matters</b>1 inch of additional ankle range = measurable improvement in kick propulsion. Trainable in 3–4 weeks of daily work.</div></div></div>
+  <div class="dcard"><div class="dhead" onclick="toggleDry(this)">Hip Flexor & Core <span class="arr">›</span></div><div class="dbody"><ul><li><strong>Hip flexor lunge stretch:</strong> 3×30s each side — frees kick range of motion</li><li><strong>Plank variations:</strong> 3×30s — side plank, front plank, hollow body hold</li><li><strong>Glute bridges:</strong> 3×15 — activates glutes for kick initiation</li></ul></div></div>
+
+  <div class="subsec">Strength Exercises</div>
+  <div class="dcard"><div class="dhead" onclick="toggleDry(this)">Pulling Strength <span class="arr">›</span></div><div class="dbody"><ul><li>Resistance band pull-downs: 3×12 — mimic the underwater pull path</li><li>TRX rows: 3×10 — high elbow emphasis</li><li>DB single-arm rows: 3×10 each — builds EVF strength</li><li>Lat pulldown: 3×10, wide grip</li></ul></div></div>
+  <div class="dcard"><div class="dhead" onclick="toggleDry(this)">Core & Stability <span class="arr">›</span></div><div class="dbody"><ul><li>Dead bug: 3×8 each side — anti-rotation core stability</li><li>Pallof press: 3×10 — rotational core strength</li><li>Flutter kick on back (on floor): 4×30s</li><li>Cable wood chop: 3×10 — rotational power</li></ul></div></div>
+
+  <div class="subsec">Recovery Protocol</div>
+  <div class="csa"><div class="chip cg">Gains Happen in Recovery</div>
+    <ul class="cu">
+      <li><strong>Sleep:</strong> 8–9 hours. Non-negotiable — growth hormone in deep sleep rebuilds everything.</li>
+      <li><strong>Post-practice nutrition:</strong> Protein + carb within 30 min (chocolate milk, Greek yogurt + fruit, or protein shake)</li>
+      <li><strong>Hydration:</strong> Aim for pale yellow urine. Drink ~500ml before practice.</li>
+      <li><strong>Active rest days:</strong> 15–20 min easy walking + foam rolling — not full rest</li>
+      <li><strong>Cold shower:</strong> Optional — 2 min cold post-hard session reduces soreness</li>
+    </ul>
+  </div>
+
+  <div class="subsec">Equipment Checklist</div>
+  <div class="clw"><ul class="checklist">
+    <li><span class="ci">✓</span><div><strong>Pull buoy</strong> — Weeks 2–5 for pull sets. Removes kick variable for stroke isolation.</div></li>
+    <li><span class="ci">✓</span><div><strong>Paddles</strong> — Weeks 3–5 only. Amplifies catch feedback. NEVER use with tired arms (injury risk).</div></li>
+    <li><span class="ci">✓</span><div><strong>Fins</strong> — All phases for kick drills and body position work.</div></li>
+    <li><span class="ci">✓</span><div><strong>Snorkel</strong> — Eliminates breathing disruption for drill focus. Highly recommended.</div></li>
+    <li><span class="ci">✓</span><div><strong>Tempo Trainer</strong> — Optional but powerful for Phase 2–3 tempo work.</div></li>
+    <li><span class="ci">✓</span><div><strong>Camera</strong> — Record at least 1× per week. Side view minimum, underwater is ideal.</div></li>
+  </ul></div>
+</div>
+
+<!-- ══ MISTAKES ══ -->
+<div id="p-mistakes" class="page">
+  <div class="sec-head"><span class="sec-icon">⚠️</span><h2>Top 10 Mistakes</h2></div>
+  <div class="ca" style="margin-bottom:14px"><p class="cp2" style="font-size:13px">These 10 mistakes account for the vast majority of wasted time. Fix them in order — each one unlocks the next.</p></div>
+
+  <div class="cda"><div class="chip cr">Mistake 1 — Biggest Time Thief</div><h3 class="ct">Head Too High / Looking Forward</h3><p class="cp2">When you look forward, your hips sink. Sinking hips create drag equal to wearing a parachute. Fix: stare at the bottom tile and trust your body position.</p><div class="err"><b>Drill Fix</b>Chest press kick drill + underwater video of head position.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 2</div><h3 class="ct">Crossover Entry</h3><p class="cp2">Hand entering across the centerline causes your whole body to snake, kills rotation balance, and forces a push-down instead of a catch. Enter at shoulder-width.</p><div class="err"><b>Drill Fix</b>1-arm drill + front-angle video of hand entry.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 3</div><h3 class="ct">Dropped Elbow on Catch</h3><p class="cp2">If the elbow drops before the forearm, you push water DOWN not backward. This loses power and increases shoulder injury risk.</p><div class="err"><b>Drill Fix</b>Fist drill + catch-up drill. Cue: "elbow stays high, forearm drops like a shelf."</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 4</div><h3 class="ct">Lifting the Head to Breathe</h3><p class="cp2">Every time you lift your head, your hips drop and drag spikes. The bow wave your body creates makes a natural trough at your mouth — rotate to use it.</p><div class="err"><b>Drill Fix</b>Snorkel practice to isolate and remove the breathing variable, then reintroduce it via rotation-only breathing.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 5</div><h3 class="ct">Bicycle Kick (Kicking from the Knee)</h3><p class="cp2">A large knee bend creates drag equivalent to a square appendage on your body. Drive from the hip, and whip only through the ankle.</p><div class="err"><b>Drill Fix</b>Back kick + vertical kick in the deep end.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 6</div><h3 class="ct">Short Backstroke / Early Exit</h3><p class="cp2">Finishing your pull at the hip instead of the thigh loses 20–30% of the push phase. A full extension on the push also naturally sets up your recovery.</p><div class="err"><b>Cue</b>"Push water behind you until your thumb brushes your thigh."</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 7</div><h3 class="ct">Wasted Underwaters / Weak Streamline</h3><p class="cp2">Breaking out too early is like leaving free money on the table. Every weak streamline can add a half-second per turn in a race.</p><div class="err"><b>Drill Fix</b>Dedicated underwater sets — 12.5m push-offs only, repeated 3× per session.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 8</div><h3 class="ct">Hyperventilating Before Races</h3><p class="cp2">Over-breathing depletes CO2 — the body's actual signal to breathe. This causes early air-hunger and hurts your ability to sustain effort. Take 3–4 slow, deep breaths on the block.</p></div>
+
+  <div class="cda"><div class="chip cr">Mistake 9</div><h3 class="ct">No Kick in Sprints</h3><p class="cp2">When the kick dies in the back half, hips sink and drag increases. The kick isn't just propulsion — it maintains body position throughout the entire race.</p><div class="err"><b>Drill Fix</b>Kick-focused sprint sets — kickboard sprint 25s between swim 50s.</div></div>
+
+  <div class="cda"><div class="chip cr">Mistake 10</div><h3 class="ct">Going Out Too Fast (Pacing Failure)</h3><p class="cp2">In the 100 and 200, going 2 seconds too fast on the first 50 will cost you 4–6 seconds on the back half. Even splits are fast races. Negative splits are great races.</p></div>
+</div>
+
+<!-- ══ VIDEOS ══ -->
+<div id="p-videos" class="page">
+  <div class="sec-head"><span class="sec-icon">🎬</span><h2>Video Library</h2></div>
+  <div class="ca" style="margin-bottom:14px"><p class="cp2" style="font-size:13px">Watch during weeks 1–2. Each video teaches a specific skill better than most coaches can explain in words. Watch twice — once for the concept, once for the technical details. Tap any link to open in Safari.</p></div>
+
+  <div class="subsec">Effortless Swimming</div>
+  <div class="vc"><div class="vt">🌊</div><div style="-webkit-flex:1;flex:1"><div class="vch">Effortless Swimming</div><div class="vtit">How to Swim Freestyle with a High Elbow Catch</div><div class="vwhy">Best visual EVF explanation available. Underwater angle shows exactly what the forearm looks like at catch. Essential for weeks 1–2.</div><a href="https://www.youtube.com/@effortlessswimming" class="vlink" target="_blank" rel="noopener">Watch ↗</a></div></div>
+  <div class="vc"><div class="vt">🌊</div><div style="-webkit-flex:1;flex:1"><div class="vch">Effortless Swimming</div><div class="vtit">5 Freestyle Mistakes (And How To Fix Them)</div><div class="vwhy">Maps directly to the Mistakes section. Coach Brenton Ford breaks down the most common technical errors with specific drill fixes.</div><a href="https://effortlessswimming.com.au" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+
+  <div class="subsec">The Race Club</div>
+  <div class="vc"><div class="vt">🏁</div><div style="-webkit-flex:1;flex:1"><div class="vch">The Race Club</div><div class="vtit">Sprint Freestyle: What the Best Do Differently</div><div class="vwhy">Gary Hall Jr. breaks down sprint mechanics from an Olympic coaching perspective. Covers tempo, kick timing, and stroke rate. Best for Phase 3 prep.</div><a href="https://theraceclub.com" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+  <div class="vc"><div class="vt">🏁</div><div style="-webkit-flex:1;flex:1"><div class="vch">The Race Club</div><div class="vtit">Underwater Dolphin Kick: The 5th Stroke</div><div class="vwhy">Why underwaters are the fastest part of any race. Covers body position, kick depth, and breakout timing. Must-watch before Week 3 underwater training begins.</div><a href="https://theraceclub.com" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+
+  <div class="subsec">Skills N' Talents</div>
+  <div class="vc"><div class="vt">⚡</div><div style="-webkit-flex:1;flex:1"><div class="vch">Skills N' Talents</div><div class="vtit">Freestyle Swimming Technique Drills</div><div class="vwhy">Excellent underwater drill demonstrations. Pause and mirror the body positions exactly. Covers catch-up, 1-arm, and EVF drills with visible coaching cues throughout.</div><a href="https://www.youtube.com/@SkillsNT" class="vlink" target="_blank" rel="noopener">Watch ↗</a></div></div>
+
+  <div class="subsec">MySwimPro</div>
+  <div class="vc"><div class="vt">📱</div><div style="-webkit-flex:1;flex:1"><div class="vch">MySwimPro</div><div class="vtit">Improve Your Freestyle in 5 Simple Steps</div><div class="vwhy">Clean animated explanation of the full stroke cycle. Great for visual learners who want to understand the mechanics before getting in the pool.</div><a href="https://myswimpro.com" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+
+  <div class="subsec">Olympic Footage</div>
+  <div class="vc"><div class="vt">🥇</div><div style="-webkit-flex:1;flex:1"><div class="vch">SwimSwam / Olympics</div><div class="vtit">Caeleb Dressel — 50m Freestyle Underwater Analysis</div><div class="vwhy">Watch the world record holder frame by frame. Focus on: elbow height at catch, tiny kick width, breakout distance, and stroke rate in the last 15m. This is the blueprint.</div><a href="https://swimswam.com" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+  <div class="vc"><div class="vt">🥇</div><div style="-webkit-flex:1;flex:1"><div class="vch">SwimSwam</div><div class="vtit">Katie Ledecky 800m — Stroke Efficiency Breakdown</div><div class="vwhy">The definitive example of DPS efficiency. Stroke count stays nearly identical from lap 1 to lap 16. Essential watching for any 200 or 500 swimmer in Phase 2–3.</div><a href="https://swimswam.com" class="vlink" target="_blank" rel="noopener">Visit ↗</a></div></div>
+</div>
+
+<!-- ══ TRACKER ══ -->
+<div id="p-tracker" class="page">
+  <div class="sec-head"><span class="sec-icon">📊</span><h2>Progress Tracker</h2></div>
+  <div class="ca" style="margin-bottom:12px"><p class="cp2" style="font-size:13px">Fill in times at the start and end of each week. Your data is saved automatically on your device.</p></div>
+
+  <div class="subsec">Baseline Times (Week 1)</div>
+  <div class="tgrid">
+    <div class="tc"><div class="tl">50 Free — Current</div><input class="ti" id="t50b" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">100 Free — Current</div><input class="ti" id="t100b" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">200 Free — Current</div><input class="ti" id="t200b" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">500 Free — Current</div><input class="ti" id="t500b" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+
+  <div class="subsec">Goal Times (Week 6)</div>
+  <div class="tgrid">
+    <div class="tc"><div class="tl">50 Free — Goal</div><input class="ti" id="t50g" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">100 Free — Goal</div><input class="ti" id="t100g" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">200 Free — Goal</div><input class="ti" id="t200g" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="tc"><div class="tl">500 Free — Goal</div><input class="ti" id="t500g" placeholder="0:00.0" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+
+  <div class="subsec">Weekly Stroke Count Log</div>
+  <div class="tscroll"><table class="logt">
+    <thead><tr><th>Week</th><th>Easy /25</th><th>Race /25</th><th>UW (m)</th><th>Notes</th></tr></thead>
+    <tbody id="log-body"></tbody>
+  </table></div>
+
+  <div class="subsec">Pre-Practice Focus Card</div>
+  <div class="cd">
+    <div style="color:var(--cyan);font-size:14px;font-weight:700;margin-bottom:12px;letter-spacing:.02em">📋 Print This · Bring Every Practice</div>
+    <div style="font-size:14px;color:rgba(255,255,255,.82);line-height:2.3">
+      Today's technique focus: ___________________<br>
+      Target stroke count easy: ___ / race: ___<br>
+      Underwater goal: ___ meters off every wall<br>
+      Breathing pattern: every ___ strokes<br>
+      One thing I will NOT do today: ____________<br>
+      My cue every 25 lengths: "<span style="color:var(--cyan)">_________________</span>"
+    </div>
+  </div>
+
+  <div class="qblock">
+    <div class="qt">Remember Every Single Practice</div>
+    <div class="qb">"Speed = DPS × Stroke Rate.<br>Build the engine before you rev it."</div>
+  </div>
+</div>
+
+</div><!-- end scroll-area -->
+
+<!-- BOTTOM NAV -->
+<div id="bottom-nav">
+  <button class="nav-item active" id="nb-home" onclick="goPage('p-home','nb-home')"><span class="ni">🏠</span><span class="nl">Home</span></button>
+  <button class="nav-item" id="nb-tech" onclick="goPage('p-tech','nb-tech')"><span class="ni">🏊</span><span class="nl">Tech</span></button>
+  <button class="nav-item" id="nb-drills" onclick="goPage('p-drills','nb-drills')"><span class="ni">⚡</span><span class="nl">Drills</span></button>
+  <button class="nav-item" id="nb-prog" onclick="goPage('p-program','nb-prog')"><span class="ni">📅</span><span class="nl">Plan</span></button>
+  <button class="nav-item" id="nb-race" onclick="goPage('p-race','nb-race')"><span class="ni">🏁</span><span class="nl">Race</span></button>
+  <button class="nav-item" id="nb-track" onclick="goPage('p-tracker','nb-track')"><span class="ni">📊</span><span class="nl">Track</span></button>
+</div>
+
+</div><!-- end app -->
+
+<script>
+// ── PAGE NAVIGATION ──
+var PAGES=['p-home','p-tech','p-drills','p-program','p-race','p-dryland','p-mistakes','p-videos','p-tracker'];
+var NAV_MAP={'p-home':'nb-home','p-tech':'nb-tech','p-drills':'nb-drills','p-program':'nb-prog','p-race':'nb-race','p-tracker':'nb-track'};
+
+function goPage(pid,nbid){
+  for(var i=0;i<PAGES.length;i++){var el=document.getElementById(PAGES[i]);if(el)el.className='page';}
+  var t=document.getElementById(pid);if(t)t.className='page active';
+  var navs=document.querySelectorAll('.nav-item');
+  for(var j=0;j<navs.length;j++)navs[j].classList.remove('active');
+  var nb=nbid||NAV_MAP[pid];
+  if(nb){var n=document.getElementById(nb);if(n)n.classList.add('active');}
+  var sa=document.getElementById('scroll-area');if(sa)sa.scrollTop=0;
+}
+
+// ── OVERFLOW MENU ──
+function toggleMenu(){document.getElementById('overflow-menu').classList.toggle('open');}
+function closeMenu(){document.getElementById('overflow-menu').classList.remove('open');}
+
+// ── EVENT TABS ──
+function showEv(id,btn){
+  var cs=document.querySelectorAll('.evc');for(var i=0;i<cs.length;i++)cs[i].classList.remove('active');
+  var bs=document.querySelectorAll('.evb');for(var i=0;i<bs.length;i++)bs[i].classList.remove('active');
+  var el=document.getElementById(id);if(el)el.classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ── DRYLAND ACCORDION ──
+function toggleDry(head){
+  head.classList.toggle('open');
+  head.nextElementSibling.classList.toggle('open');
+}
+
+// ── BUILD LOG TABLE ──
+(function buildLog(){
+  var tb=document.getElementById('log-body');if(!tb)return;
+  for(var w=1;w<=6;w++){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><strong>Wk '+w+'</strong></td>'
+      +'<td><input placeholder="—" id="log'+w+'a" inputmode="numeric" autocomplete="off" autocorrect="off"></td>'
+      +'<td><input placeholder="—" id="log'+w+'b" inputmode="numeric" autocomplete="off" autocorrect="off"></td>'
+      +'<td><input placeholder="—" id="log'+w+'c" inputmode="numeric" autocomplete="off" autocorrect="off"></td>'
+      +'<td><input placeholder="notes" id="log'+w+'d" autocorrect="off" spellcheck="false"></td>';
+    tb.appendChild(tr);
+  }
+})();
+
+// ── PERSIST DATA (localStorage) ──
+var STORE='swimCoachV2';
+function getIds(){
+  var ids=['t50b','t100b','t200b','t500b','t50g','t100g','t200g','t500g'];
+  for(var w=1;w<=6;w++)['a','b','c','d'].forEach(function(s){ids.push('log'+w+s);});
+  return ids;
+}
+function saveData(){
+  try{
+    var d={};
+    getIds().forEach(function(id){var el=document.getElementById(id);if(el)d[id]=el.value;});
+    localStorage.setItem(STORE,JSON.stringify(d));
+  }catch(e){}
+}
+function loadData(){
+  try{
+    var raw=localStorage.getItem(STORE);if(!raw)return;
+    var d=JSON.parse(raw);
+    Object.keys(d).forEach(function(id){var el=document.getElementById(id);if(el)el.value=d[id];});
+  }catch(e){}
+}
+// Listen for any input change
+document.addEventListener('input',function(e){
+  var el=e.target;
+  if(el&&(el.classList.contains('ti')||el.closest('.logt')))saveData();
+},true);
+setTimeout(loadData,150);
+
+// ── ONLINE / OFFLINE ──
+function updateOnline(){document.body.classList.toggle('offline',!navigator.onLine);}
+window.addEventListener('online',updateOnline);
+window.addEventListener('offline',updateOnline);
+updateOnline();
+
+// ── iOS INSTALL BANNER ──
+function showInstallBanner(){
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+  var isStandalone=window.navigator.standalone===true;
+  var dismissed;try{dismissed=localStorage.getItem('ibDismissed');}catch(e){}
+  if(isIOS&&!isStandalone&&!dismissed){
+    var b=document.getElementById('install-banner');if(b)b.classList.add('show');
+  }
+}
+function dismissInstall(){
+  var b=document.getElementById('install-banner');if(b)b.classList.remove('show');
+  try{localStorage.setItem('ibDismissed','1');}catch(e){}
+}
+setTimeout(showInstallBanner,1500);
+
+// ── SERVICE WORKER ──
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+
+// ── PREVENT DOUBLE-TAP ZOOM ON BUTTONS (iOS legacy) ──
+var lastTap=0;
+document.addEventListener('touchend',function(e){
+  var now=Date.now();
+  if(now-lastTap<300&&e.target.closest('button,.hcard,.evb')){e.preventDefault();}
+  lastTap=now;
+},{passive:false});
+</script>
+</body>
+</html>
